@@ -1,9 +1,31 @@
 import { useState, useRef } from "react";
 
-export default function ConsultationModal({ isOpen, onClose }) {
+const DEFAULT_PROJECT_TYPES = [
+  { label: "Independent House" },
+  { label: "Villa" },
+  { label: "Apartment Interior" },
+  { label: "Home Renovation" },
+  { label: "Turnkey Construction" },
+  { label: "Residential Architecture" },
+];
+
+export default function ConsultationModal({ isOpen, onClose, data = {}, slug = "" }) {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const formRef = useRef(null);
+
+  const {
+    eyebrow = "START YOUR HOME PROJECT",
+    headline = "Get Free Consultation",
+    sub_headline = "Tell us about your home. We'll send a plan, not a sales pitch.",
+    project_types = DEFAULT_PROJECT_TYPES,
+    submit_text = "Get Free Consultation",
+    phone = "+91 99400 64343",
+  } = data;
+
+  const phoneLink = String(phone || "+91 99400 64343").replace(/[^0-9+]/g, '');
+  const typeOptions = Array.isArray(project_types) && project_types.length > 0 ? project_types : DEFAULT_PROJECT_TYPES;
 
   if (!isOpen) return null;
 
@@ -20,16 +42,40 @@ export default function ConsultationModal({ isOpen, onClose }) {
     return errs;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const errs = validate(data);
+    const formData = new FormData(e.currentTarget);
+    const errs = validate(formData);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
     }
     setErrors({});
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const apiUrl = (import.meta.env.VITE_API_URL || 'https://api.adroitdesigns.in').replace(/\/api\/?$/, '');
+      const projectType = formData.get("projectType") || "";
+      const requirement = formData.get("requirement") || "";
+      const message = [projectType ? `Project Type: ${projectType}` : "", requirement].filter(Boolean).join("\n");
+
+      await fetch(`${apiUrl}/api/lp-leads`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          landing_page_slug: slug || null,
+          name: formData.get("fullName"),
+          phone: formData.get("phone"),
+          email: formData.get("email"),
+          message: message || "Landing page consultation request",
+          source: slug ? `LP: ${slug}` : "Landing Page",
+        }),
+      });
+    } catch (err) {
+      console.error("Lead submit error:", err);
+    } finally {
+      setSubmitting(false);
+      setSubmitted(true);
+    }
   }
 
   function handleClose() {
@@ -64,13 +110,13 @@ export default function ConsultationModal({ isOpen, onClose }) {
             {/* Form Header */}
             <div className="text-center mb-6">
               <span className="text-[11px] font-semibold text-[#B85A32] tracking-widest uppercase block mb-1">
-                START YOUR HOME PROJECT
+                {eyebrow}
               </span>
               <h3 className="text-2xl sm:text-3xl font-bold text-[#2C1D11]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                Get Free Consultation
+                {headline}
               </h3>
               <p className="text-[#66605B] text-xs sm:text-sm mt-1">
-                &ldquo;Tell us about your home. We&apos;ll send a plan, not a sales pitch.&rdquo;
+                &ldquo;{sub_headline}&rdquo;
               </p>
             </div>
 
@@ -119,12 +165,10 @@ export default function ConsultationModal({ isOpen, onClose }) {
                   className={`w-full bg-white border ${errors.projectType ? "border-red-500" : "border-[#ECE7DF]"} focus:border-[#B85A32] focus:ring-1 focus:ring-[#B85A32] rounded-md px-4 py-3 text-sm text-[#242220] outline-none transition-colors`}
                 >
                   <option value="">Select project type</option>
-                  <option>Independent House</option>
-                  <option>Villa</option>
-                  <option>Apartment Interior</option>
-                  <option>Home Renovation</option>
-                  <option>Turnkey Construction</option>
-                  <option>Residential Architecture</option>
+                  {typeOptions.map((opt, idx) => {
+                    const label = typeof opt === "string" ? opt : (opt.label || opt.title || "");
+                    return label ? <option key={idx} value={label}>{label}</option> : null;
+                  })}
                 </select>
                 {errors.projectType && <p className="text-xs text-red-600 mt-1">{errors.projectType}</p>}
               </div>
@@ -142,9 +186,10 @@ export default function ConsultationModal({ isOpen, onClose }) {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-sm py-3.5 rounded-md shadow transition-all uppercase tracking-wider"
+                  disabled={submitting}
+                  className="w-full bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-sm py-3.5 rounded-md shadow transition-all uppercase tracking-wider disabled:opacity-60"
                 >
-                  Get Free Consultation
+                  {submitting ? "Submitting..." : submit_text}
                 </button>
               </div>
               <p className="text-center text-[11px] text-[#66605B] leading-tight mt-2">
@@ -169,13 +214,13 @@ export default function ConsultationModal({ isOpen, onClose }) {
             </p>
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
-                href="tel:+919940064343"
+                href={`tel:${phoneLink}`}
                 className="w-full sm:w-auto bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-xs px-5 py-3 rounded shadow transition-all uppercase tracking-wider flex items-center justify-center gap-2"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                 </svg>
-                Call Now: +91 99400 64343
+                Call Now: {phone}
               </a>
               <button
                 onClick={handleClose}

@@ -1,8 +1,11 @@
 export default function ContactSection({ onOpenModal, data = {} }) {
   const {
+    eyebrow = "START YOUR HOME PROJECT",
     headline = "Ready to Design &amp; Build Your Dream Home?",
     sub_headline = "&ldquo;Click below to request your free architectural consultation. Our team will review your project brief and get back to you within one business day.&rdquo;",
-    phone = "+91 99400 64343"
+    cta_text = "Get Free Consultation",
+    phone = "+91 99400 64343",
+    trust_note = "Instant Response · Direct Architect Advice · Zero Spam"
   } = data;
 
   const phoneLink = phone.replace(/[^0-9+]/g, '');
@@ -12,7 +15,7 @@ export default function ContactSection({ onOpenModal, data = {} }) {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-[#FBF9F5] border border-[#ECE7DF] rounded-2xl p-8 sm:p-12 shadow-xl text-center space-y-6">
           <span className="text-xs font-semibold text-[#B85A32] tracking-widest uppercase block">
-            START YOUR HOME PROJECT
+            {eyebrow}
           </span>
 
           <h2 className="text-3xl sm:text-4xl font-bold text-[#2C1D11] max-w-2xl mx-auto" style={{ fontFamily: "'Cormorant Garamond', serif" }} dangerouslySetInnerHTML={{ __html: headline }}>
@@ -26,7 +29,7 @@ export default function ContactSection({ onOpenModal, data = {} }) {
                 onClick={onOpenModal}
                 className="w-full sm:w-auto bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-base px-8 py-4 rounded shadow-md transition-all uppercase tracking-wider"
               >
-                Get Free Consultation
+                {cta_text}
               </button>
             )}
             <a
@@ -41,7 +44,7 @@ export default function ContactSection({ onOpenModal, data = {} }) {
           </div>
 
           <div className="pt-6 border-t border-[#ECE7DF]/80 text-xs text-[#66605B]">
-            Instant Response · Direct Architect Advice · Zero Spam
+            {trust_note}
           </div>
         </div>
       </div>

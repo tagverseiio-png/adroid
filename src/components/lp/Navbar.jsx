@@ -1,8 +1,13 @@
 import { useState } from "react";
 import AdroitIcon from "./AdroitIcon";
 
-export default function Navbar({ onOpenModal }) {
+export default function Navbar({ onOpenModal, data = {} }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const {
+    brand_name = "Adroit Designs",
+    brand_subtitle = "Residential Architecture & Build",
+    cta_text = "Get Free Consultation",
+  } = data;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#1F140B] bg-[#2C1D11]/95 backdrop-blur-md">
@@ -14,10 +19,10 @@ export default function Navbar({ onOpenModal }) {
             <AdroitIcon width={40} height={40} className="w-10 h-10" />
             <div>
               <span className="font-bold text-lg lg:text-xl tracking-wider text-white uppercase" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                Adroit Designs
+                {brand_name}
               </span>
               <p className="text-[9px] font-semibold tracking-[0.15em] text-[#B85A32] uppercase leading-none">
-                Residential Architecture &amp; Build
+                {brand_subtitle}
               </p>
             </div>
           </a>
@@ -40,7 +45,7 @@ export default function Navbar({ onOpenModal }) {
               onClick={onOpenModal}
               className="hidden md:inline-flex items-center justify-center bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-xs px-5 py-2.5 rounded shadow transition-all uppercase tracking-wider"
             >
-              Get Free Consultation
+              {cta_text}
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -75,7 +80,7 @@ export default function Navbar({ onOpenModal }) {
                 onClick={() => { setMobileMenuOpen(false); onOpenModal(); }}
                 className="w-full bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-xs py-3 rounded shadow transition-all uppercase tracking-wider"
               >
-                Get Free Consultation
+                {cta_text}
               </button>
             </div>
           </div>

@@ -26,16 +26,21 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
                 if (res.ok) {
                     const data = await res.json();
                     
-                    // Ensure the page only uses the new layout sections
-                    const validSections = ["hero", "process", "projects", "contact", "footer"];
+                    // Ensure the page includes all editable sections
+                    const validSections = ["navbar", "hero", "process", "projects", "contact", "footer", "modal"];
                     
                     // Filter out old legacy sections
-                    data.data.sections_order = data.data.sections_order.filter(key => validSections.includes(key));
+                    const existingOrder = Array.isArray(data.data.sections_order) ? data.data.sections_order : [];
+                    data.data.sections_order = existingOrder.filter(key => validSections.includes(key));
+                    if (!data.data.sections || typeof data.data.sections !== 'object') {
+                        data.data.sections = {};
+                    }
                     
-                    // Initialize missing sections (like 'projects' which replaced 'portfolio')
+                    // Initialize missing sections in canonical order
                     validSections.forEach(vs => {
                         if (!data.data.sections_order.includes(vs)) {
-                            data.data.sections_order.push(vs);
+                            if (vs === 'navbar') data.data.sections_order.unshift(vs);
+                            else data.data.sections_order.push(vs);
                         }
                         if (!data.data.sections[vs]) {
                             data.data.sections[vs] = { enabled: true, content: {} };
@@ -56,23 +61,38 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
         fetchPage();
     }, [pageId]);
 
-    const handleSave = async () => {
+    const handleSave = async (nextStatus = null) => {
         setSaving(true);
         try {
             const token = localStorage.getItem('adroit_token');
             const apiUrl = (import.meta.env.VITE_API_URL || 'https://api.adroitdesigns.in').replace(/\/api\/?$/, '');
+            const payload = nextStatus ? { ...page, status: nextStatus } : page;
             const res = await fetch(`${apiUrl}/api/landing-pages/${pageId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify(page)
+                body: JSON.stringify(payload)
             });
             if (!res.ok) throw new Error("Save failed");
-            alert("Changes saved successfully!");
+            const saved = await res.json();
+            if (saved?.data?.status) {
+                setPage(prev => ({ ...prev, status: saved.data.status }));
+            }
+            alert(nextStatus === 'published' ? "Campaign published successfully!" : "Changes saved successfully!");
         } catch (error) {
             alert(error.message);
         } finally {
             setSaving(false);
         }
+    };
+
+    const updateSeoField = (key, value) => {
+        setPage(prev => ({
+            ...prev,
+            seo: {
+                ...(prev.seo || {}),
+                [key]: value,
+            }
+        }));
     };
 
     const updateSectionContent = (sectionKey, fieldKey, value) => {
@@ -119,6 +139,7 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
                 id: project.id,
                 title: project.title,
                 category: project.category,
+                services: Array.isArray(project.scope) ? project.scope.join(', ') : '',
                 image: project.cover_image || ""
             };
             updateSectionContent('projects', 'featured_projects', [...currentProjects, newProject]);
@@ -153,12 +174,61 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
     };
 
     const DEFAULT_SCHEMAS = {
-        hero: { eyebrow: "Residential Construction Company", headline: "Residential Construction Contractors Chennai", sub_headline: "Design & Build Your Dream Home With Adroit Designs", body: "Adroit Design designs and builds homes end-to-end...", primary_cta: "Get Free Consultation", phone: "+91 99400 64343", image_url: "/hero_image.jpeg", stats: [{label: "15+ Years Experience"}], tags: [{label: "Independent Houses"}] },
-        process: { headline: "Transparent Construction Process", sub_headline: "From the first meeting to handing over the keys...", steps: [{title: "Initial Consultation", desc: "Understanding your vision..."}] },
-        projects: { headline: "Our Recent Residential Projects", sub_headline: "Explore our portfolio...", featured_projects: [] },
-        contact: { headline: "Get in Touch", sub_headline: "Ready to start?", address: "Chennai, India", phone: "+91 99400 64343", email: "info@adroitdesigns.in", map_url: "" },
+        navbar: {
+            brand_name: "Adroit Designs",
+            brand_subtitle: "Residential Architecture & Build",
+            cta_text: "Get Free Consultation",
+        },
+        hero: {
+            eyebrow: "Residential Construction Company",
+            headline: "Residential Construction Contractors Chennai",
+            sub_headline: "Design & Build Your Dream Home With Adroit Designs",
+            body: "Adroit Design designs and builds homes end-to-end — residential architecture, interiors and turnkey construction for villas, independent houses and apartments, from the first sketch to the final handover.",
+            primary_cta: "Get Free Consultation",
+            phone: "+91 99400 64343",
+            badge_title: "100% Turnkey",
+            badge_subtitle: "Architectural Design to Key Handover",
+            image_url: "/hero_image.jpeg",
+            stats: [{ label: "15+ Years Experience" }, { label: "500+ Homes Designed" }, { label: "End-to-End Solutions" }],
+            tags: [{ label: "Independent Houses" }, { label: "Villas" }, { label: "Apartment Interiors" }, { label: "Home Renovation" }, { label: "Turnkey Construction" }]
+        },
+        process: {
+            eyebrow: "HOW WE BUILD YOUR HOME",
+            headline: "Four Stages, One Team, Zero Handoffs",
+            sub_headline: "This is the actual sequence every Adroit Design project follows, from first consultation to handover.",
+            cta_text: "Get Free Consultation",
+            steps: [
+                { num: "01", title: "Consultation & Site Visit", desc: "Site study, budget and brief discussion to understand your requirements.", stage: "Stage 01 · Planning" },
+                { num: "02", title: "Design & 3D Visualization", desc: "Floor plans, elevations and photorealistic 3D walkthroughs, refined until you approve.", stage: "Stage 02 · Architecture" },
+                { num: "03", title: "Approvals & Costing", desc: "Plan sanction, statutory approvals and a detailed, itemised construction estimate.", stage: "Stage 03 · Budget & Sanction" },
+                { num: "04", title: "Construction & Handover", desc: "Turnkey construction with weekly updates, ending in a ready-to-move-in handover.", stage: "Stage 04 · Key Handover" },
+            ]
+        },
+        projects: {
+            eyebrow: "SELECTED WORK",
+            headline: "Homes We've Designed & Built",
+            sub_headline: "Explore our delivered portfolio across villas, commercial spaces, and turnkey projects.",
+            cta_text: "Get Free Consultation",
+            featured_projects: []
+        },
+        contact: {
+            eyebrow: "START YOUR PROJECT",
+            headline: "Ready to Design & Build Your Dream Space?",
+            sub_headline: "Click below to request your free architectural consultation. Our team will review your project brief and get back to you within one business day.",
+            cta_text: "Get Free Consultation",
+            phone: "+91 99400 64343",
+            trust_note: "Instant Response · Direct Architect Advice · Zero Spam"
+        },
         footer: {
+            brand_name: "Adroit Designs",
+            brand_subtitle: "Residential Architecture & Build",
             tagline: "Residential architectural design, interiors and turnkey construction — from floor plan to finished home, under one accountable team.",
+            services: [
+                { label: "Architectural Design" },
+                { label: "Home Interiors" },
+                { label: "Turnkey Construction" },
+                { label: "Renovation" }
+            ],
             phone_primary: "+91 99400 64343",
             phone_secondary: "8804736688",
             email: "fm@adroitdesigns.in",
@@ -166,6 +236,21 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
             bengaluru_office: "SFD, P DOT G EMERALD, 16th A Cross Rd, Karuna Nagar, Electronic City Phase 1, Bengaluru - 560100",
             copyright_text: "© 2026 Adroit Design. All rights reserved.",
             bottom_tagline: "Residential Construction & Turnkey Architecture"
+        },
+        modal: {
+            eyebrow: "START YOUR PROJECT",
+            headline: "Get Free Consultation",
+            sub_headline: "Tell us about your project. We'll send a plan, not a sales pitch.",
+            submit_text: "Get Free Consultation",
+            phone: "+91 99400 64343",
+            project_types: [
+                { label: "Independent House" },
+                { label: "Villa" },
+                { label: "Apartment Interior" },
+                { label: "Home Renovation" },
+                { label: "Turnkey Construction" },
+                { label: "Industrial / Commercial" }
+            ]
         }
     };
 
@@ -209,26 +294,83 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
                             </button>
                         </div>
                     ))}
+                    <div
+                        className={`mt-3 flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors border ${selectedSection === 'seo' ? 'bg-white/10 border-white/20 text-white' : 'border-transparent text-white/60 hover:bg-white/5'}`}
+                        onClick={() => setSelectedSection('seo')}
+                    >
+                        <span className="text-sm font-bold">SEO &amp; Settings</span>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${page.status === 'published' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                            {page.status || 'draft'}
+                        </span>
+                    </div>
                 </div>
 
                 <div className="p-4 border-t border-white/10 flex flex-col gap-2">
                     <a href={`/p/${page.slug}`} target="_blank" rel="noreferrer" className="w-full py-2 bg-white/5 text-white/80 rounded-lg text-sm font-bold flex items-center justify-center gap-2 hover:bg-white/10 transition-colors">
                         <Eye size={16}/> Live Preview
                     </a>
-                    <button
-                        onClick={handleSave}
-                        disabled={saving}
-                        className="bg-[#C5A059] text-black px-6 py-2 rounded font-bold hover:bg-[#d4b472] transition-colors disabled:opacity-50 flex items-center gap-2"
-                    >
-                        <Save size={18} />
-                        {saving ? 'Publishing...' : 'Publish'}
-                    </button>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => handleSave('draft')}
+                            disabled={saving}
+                            className="flex-1 bg-white/10 text-white px-3 py-2 rounded text-xs font-bold hover:bg-white/20 transition-colors disabled:opacity-50"
+                        >
+                            Save Draft
+                        </button>
+                        <button
+                            onClick={() => handleSave('published')}
+                            disabled={saving}
+                            className="flex-1 bg-[#C5A059] text-black px-3 py-2 rounded text-xs font-bold hover:bg-[#d4b472] transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
+                        >
+                            <Save size={14} />
+                            {saving ? 'Saving...' : 'Publish'}
+                        </button>
+                    </div>
                 </div>
             </div>
 
             {/* Main Area - Form Editor */}
             <div className="flex-1 overflow-y-auto p-8 relative">
-                {selectedSection && currentSectionConfig && (
+                {selectedSection === 'seo' && (
+                    <div className="max-w-3xl mx-auto">
+                        <h2 className="text-2xl font-bold text-white font-logo tracking-wider mb-8">SEO &amp; Campaign Settings</h2>
+                        <div className="space-y-6 bg-white/5 p-6 rounded-xl border border-white/10">
+                            <div className="flex flex-col gap-2">
+                                <label className="text-xs font-bold text-white/50 uppercase tracking-widest">Status</label>
+                                <select
+                                    value={page.status || 'draft'}
+                                    onChange={(e) => setPage(prev => ({ ...prev, status: e.target.value }))}
+                                    className="w-full bg-black/50 border border-white/10 rounded-md p-2.5 text-sm text-white outline-none focus:border-[#C5A059]"
+                                >
+                                    <option value="draft">Draft</option>
+                                    <option value="published">Published</option>
+                                </select>
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <label className="text-xs font-bold text-white/50 uppercase tracking-widest">Browser / SEO Title</label>
+                                <input
+                                    type="text"
+                                    value={page.seo?.title || ''}
+                                    onChange={(e) => updateSeoField('title', e.target.value)}
+                                    placeholder="e.g. Industrial Construction Chennai | Adroit Design"
+                                    className="w-full bg-black/50 border border-white/10 rounded-md p-2.5 text-sm text-white outline-none focus:border-[#C5A059]"
+                                />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <label className="text-xs font-bold text-white/50 uppercase tracking-widest">Meta Description</label>
+                                <textarea
+                                    rows="3"
+                                    value={page.seo?.description || ''}
+                                    onChange={(e) => updateSeoField('description', e.target.value)}
+                                    placeholder="Short SEO description for search engines and ad previews"
+                                    className="w-full bg-black/50 border border-white/10 rounded-md p-3 text-sm text-white outline-none focus:border-[#C5A059]"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {selectedSection && selectedSection !== 'seo' && currentSectionConfig && (
                     <div className="max-w-3xl mx-auto">
                         <div className="flex items-center justify-between mb-8">
                             <h2 className="text-2xl font-bold text-white capitalize font-logo tracking-wider">{selectedSection.replace('_', ' ')} Content</h2>
@@ -268,19 +410,40 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
                                             </label>
                                             <div className="space-y-2 mt-2">
                                                 {value.map((proj, idx) => (
-                                                    <div key={idx} className="flex items-center justify-between bg-black p-2 rounded border border-white/5">
-                                                        <div className="flex items-center gap-3">
-                                                            {proj.image ? (
-                                                                <img src={proj.image} className="w-12 h-10 object-cover rounded"/>
-                                                            ) : (
-                                                                <div className="w-12 h-10 bg-white/5 border border-white/10 rounded flex items-center justify-center text-[10px] text-white/30">No Img</div>
-                                                            )}
-                                                            <div>
-                                                                <div className="text-sm text-white font-bold">{proj.title}</div>
-                                                                <div className="text-xs text-white/40">{proj.category}</div>
+                                                    <div key={idx} className="bg-black p-3 rounded border border-white/5 space-y-2">
+                                                        <div className="flex items-center justify-between gap-3">
+                                                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                                                                {proj.image ? (
+                                                                    <img src={proj.image.startsWith('http') ? proj.image : `${apiUrl}${proj.image}`} className="w-12 h-10 object-cover rounded flex-shrink-0"/>
+                                                                ) : (
+                                                                    <div className="w-12 h-10 bg-white/5 border border-white/10 rounded flex items-center justify-center text-[10px] text-white/30 flex-shrink-0">No Img</div>
+                                                                )}
+                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                                                                    <input
+                                                                        type="text"
+                                                                        value={proj.title || ''}
+                                                                        onChange={(e) => handleArrayChange(selectedSection, 'featured_projects', idx, 'title', e.target.value)}
+                                                                        placeholder="Project Title"
+                                                                        className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white outline-none focus:border-[#C5A059]"
+                                                                    />
+                                                                    <input
+                                                                        type="text"
+                                                                        value={proj.category || ''}
+                                                                        onChange={(e) => handleArrayChange(selectedSection, 'featured_projects', idx, 'category', e.target.value)}
+                                                                        placeholder="Category"
+                                                                        className="bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white outline-none focus:border-[#C5A059]"
+                                                                    />
+                                                                </div>
                                                             </div>
+                                                            <button onClick={() => removeProject(idx)} className="text-white/30 hover:text-red-400 p-2"><Trash2 size={16}/></button>
                                                         </div>
-                                                        <button onClick={() => removeProject(idx)} className="text-white/30 hover:text-red-400 p-2"><Trash2 size={16}/></button>
+                                                        <input
+                                                            type="text"
+                                                            value={proj.services || ''}
+                                                            onChange={(e) => handleArrayChange(selectedSection, 'featured_projects', idx, 'services', e.target.value)}
+                                                            placeholder="Services delivered (optional)"
+                                                            className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-white/80 outline-none focus:border-[#C5A059]"
+                                                        />
                                                     </div>
                                                 ))}
                                                 {value.length === 0 && <div className="text-sm text-white/40 italic">No projects selected. Click Add Project to browse.</div>}
@@ -305,18 +468,18 @@ export default function LandingPageEditor({ pageId, onNavigate }) {
                                                         {Object.keys(item).map(subKey => (
                                                             <div key={subKey}>
                                                                 <div className="text-[10px] text-white/40 uppercase font-bold mb-1">{subKey}</div>
-                                                                {subKey === 'desc' || subKey === 'answer' || subKey === 'body' || item[subKey].length > 50 ? (
+                                                                {subKey === 'desc' || subKey === 'answer' || subKey === 'body' || String(item[subKey] || '').length > 50 ? (
                                                                     <textarea 
                                                                         className="w-full bg-white/5 border border-white/10 rounded-md p-2 text-sm text-white outline-none focus:border-[#C5A059]"
                                                                         rows="2"
-                                                                        value={item[subKey]}
+                                                                        value={item[subKey] ?? ''}
                                                                         onChange={(e) => handleArrayChange(selectedSection, fieldKey, index, subKey, e.target.value)}
                                                                     />
                                                                 ) : (
                                                                     <input 
                                                                         type="text"
                                                                         className="w-full bg-white/5 border border-white/10 rounded-md p-2 text-sm text-white outline-none focus:border-[#C5A059]"
-                                                                        value={item[subKey]}
+                                                                        value={item[subKey] ?? ''}
                                                                         onChange={(e) => handleArrayChange(selectedSection, fieldKey, index, subKey, e.target.value)}
                                                                     />
                                                                 )}

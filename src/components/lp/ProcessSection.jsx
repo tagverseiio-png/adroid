@@ -1,7 +1,9 @@
 export default function ProcessSection({ onOpenModal, data = {} }) {
   const {
+    eyebrow = "HOW WE BUILD YOUR HOME",
     headline = "Four Stages, One Team, Zero Handoffs",
     sub_headline = "&ldquo;This is the actual sequence every Adroit Design residential project follows, from first consultation to handover.&rdquo;",
+    cta_text = "Get Free Consultation",
     steps = [
       {
         num: "01",
@@ -37,7 +39,7 @@ export default function ProcessSection({ onOpenModal, data = {} }) {
         {/* Section Title */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="text-xs font-semibold text-[#B85A32] tracking-widest uppercase block mb-2">
-            HOW WE BUILD YOUR HOME
+            {eyebrow}
           </span>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2C1D11] mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }} dangerouslySetInnerHTML={{ __html: headline }}>
           </h2>
@@ -74,7 +76,7 @@ export default function ProcessSection({ onOpenModal, data = {} }) {
               onClick={onOpenModal}
               className="inline-flex items-center justify-center bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-sm px-8 py-4 rounded shadow hover:shadow-md transition-all uppercase tracking-wider"
             >
-              Get Free Consultation
+              {cta_text}
             </button>
           </div>
         )}
