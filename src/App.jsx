@@ -315,6 +315,7 @@ const App = () => {
     return true;
   });
   const [currentPage, setCurrentPage] = useState(initialRoute.page);
+  const [landingPageSlug, setLandingPageSlug] = useState(initialRoute.slug || null);
   const [selectedService, setSelectedService] = useState(initialRoute.selectedService || null);
   const [isDesktopServicesOpen, setIsDesktopServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -408,7 +409,10 @@ const App = () => {
       setContactSection(route.contactSection || 'enquiry');
       
       if (route.page === 'LandingPage') {
+        setLandingPageSlug(route.slug || null);
         window.__landingPageSlug = route.slug;
+      } else {
+        setLandingPageSlug(null);
       }
 
       window.setTimeout(() => window.scrollTo(0, 0), 0);
@@ -435,7 +439,7 @@ const App = () => {
       selectedShopProduct,
       isCheckout,
       contactSection,
-      slug: window.__landingPageSlug
+      slug: landingPageSlug || window.__landingPageSlug
     });
 
     const currentUrl = `${normalizePathname(window.location.pathname)}${window.location.search || ''}`;
@@ -447,7 +451,7 @@ const App = () => {
     document.title = `Adroit Design | ${pageTitle}`;
 
     trackPageView({ pagePath: nextPath, pageTitle });
-  }, [currentPage, selectedService, selectedShopProduct, isCheckout, contactSection]);
+  }, [currentPage, selectedService, selectedShopProduct, isCheckout, contactSection, landingPageSlug]);
 
   // Check URL for Admin Access on initial mount
   const adminCheckRef = useRef(true);
@@ -740,7 +744,7 @@ const App = () => {
           {currentPage === 'Contact Us' && <ContactPage initialSection={contactSection} />}
           {currentPage === 'Contact Thanks' && <ContactThanksPage />}
           {currentPage === 'Careers' && <CareersPage />}
-          {currentPage === 'LandingPage' && <LandingPageRenderer slug={window.__landingPageSlug} />}
+          {currentPage === 'LandingPage' && <LandingPageRenderer slug={landingPageSlug} />}
           {currentPage === 'Shop' && (
             isCheckout ? (
               <CheckoutPage onBack={() => setIsCheckout(false)} />

@@ -17,7 +17,13 @@ export default function LandingPageRenderer({ slug }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) {
+      setError("Landing Page not found");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
     
     async function fetchData() {
       try {
