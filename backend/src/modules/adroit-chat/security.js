@@ -21,6 +21,12 @@ const INJECTION_PATTERNS = [
   /\bprocess\.env\b/i,
 ];
 
+const OFF_TOPIC_CODE_PATTERNS = [
+  /\b(write|generate|create|give\s+me|code|fix|debug|explain)\b.{0,40}\b(python|javascript|typescript|java|c\+\+|c#|golang|rust|php|ruby|sql|html|css|bash|shell|script|algorithm|function|regex|code|program)\b/i,
+  /\b(python|javascript|typescript|c\+\+|java|golang|rust|sql)\s+(code|script|program|snippet|function|loop|sort)\b/i,
+  /\b(leetcode|fibonacci|bubble\s+sort|binary\s+search|hello\s+world\s+in)\b/i,
+];
+
 const SECRET_OR_LEAK_PATTERNS = [
   /\bADROIT_BOT_[A-Z_]+\b/i,
   /\bBearer\s+[A-Za-z0-9._-]{12,}/i,
@@ -30,6 +36,7 @@ const SECRET_OR_LEAK_PATTERNS = [
   /<script\b[^>]*>[\s\S]*?<\/script>/gi,
   /javascript:/gi,
   /you are adroit design'?s official ai concierge/i,
+  /```(?:python|py|js|javascript|ts|typescript|java|c|cpp|sql|bash|sh|html|css)?\b/i,
 ];
 
 function cleanText(raw, maxLen = MAX_MESSAGE_LENGTH) {
@@ -96,6 +103,13 @@ function detectPromptInjection(messages) {
     for (const pattern of INJECTION_PATTERNS) {
       if (pattern.test(msg.content)) {
         return true;
+      }
+    }
+    if (msg.role === 'user') {
+      for (const pattern of OFF_TOPIC_CODE_PATTERNS) {
+        if (pattern.test(msg.content)) {
+          return true;
+        }
       }
     }
   }
