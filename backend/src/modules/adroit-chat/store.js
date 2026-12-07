@@ -10,7 +10,12 @@ let purgeTimer = null;
  * Guard ensuring this module only touches adroit_bot_* tables.
  */
 function assertIsolatedSql(sql) {
-  const normalized = String(sql).replace(/\s+/g, ' ').trim();
+  // Strip SQL syntax keywords that contain FROM/UPDATE but do not introduce table names
+  const normalized = String(sql)
+    .replace(/\s+/g, ' ')
+    .replace(/\bDO\s+UPDATE\s+SET\b/gi, 'DO_UPSERT_SET')
+    .replace(/\bSUBSTRING\s*\([^)]+\)/gi, 'SUBSTRING_EXPR')
+    .trim();
   const tableMatches = [
     ...normalized.matchAll(/\b(?:FROM|INTO|UPDATE|JOIN|TABLE)\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)/gi),
   ];

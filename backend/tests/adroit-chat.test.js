@@ -516,6 +516,20 @@ test('Database isolation guards block unauthorized tables and writes', () => {
   assert.doesNotThrow(() =>
     assertIsolatedSql('SELECT enabled FROM adroit_bot_flags WHERE key = $1')
   );
+  assert.doesNotThrow(() =>
+    assertIsolatedSql(
+      `INSERT INTO adroit_bot_counters (usage_date, scope_key, count, updated_at)
+       VALUES (CURRENT_DATE, $1, 1, NOW())
+       ON CONFLICT (usage_date, scope_key)
+       DO UPDATE SET count = adroit_bot_counters.count + 1, updated_at = NOW()
+       WHERE adroit_bot_counters.count < $2 RETURNING count`
+    )
+  );
+  assert.doesNotThrow(() =>
+    assertIsolatedSql(
+      `SELECT SUBSTRING(scope_key FROM 4) AS ip_hash, count FROM adroit_bot_counters WHERE usage_date = CURRENT_DATE`
+    )
+  );
   assert.throws(
     () => assertIsolatedSql('SELECT * FROM users'),
     /isolation violation/i
