@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Star, ShoppingCart, Package, Minus, Plus, Share2, ChevronLeft, ChevronRight, Loader2, Copy, Check, MessageCircle, Mail } from 'lucide-react';
 import { shopAPI, normalizeAssetUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
-import BackButton from '../components/BackButton';
 
 const StarRating = ({ rating, size = 14 }) => (
     <div className="flex items-center gap-0.5">
@@ -122,9 +121,8 @@ const ProductDetail = ({ product: initialProduct, onBack, onGoToCheckout }) => {
     };
 
     return (
-        <div className="min-h-screen bg-stone-50">
-            <BackButton onBack={onBack} />
-            <div className="max-w-7xl mx-auto px-6 pt-28 pb-20">
+        <div className="min-h-screen w-full overflow-x-hidden bg-stone-50">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-20">
 
                 {/* Breadcrumb */}
                 <button
@@ -135,10 +133,10 @@ const ProductDetail = ({ product: initialProduct, onBack, onGoToCheckout }) => {
                 </button>
 
                 {/* Product Layout */}
-                <div className="grid lg:grid-cols-2 gap-12 lg:gap-20">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20">
 
                     {/* ── Image Gallery ── */}
-                    <div>
+                    <div className="min-w-0">
                         <div className="relative aspect-square bg-white rounded-2xl overflow-hidden shadow-sm mb-4 border border-stone-100">
                             <AnimatePresence mode="wait">
                                 <motion.img
@@ -167,7 +165,7 @@ const ProductDetail = ({ product: initialProduct, onBack, onGoToCheckout }) => {
                             )}
                         </div>
                         {allImages.length > 1 && (
-                            <div className="flex gap-2 overflow-x-auto pb-1">
+                            <div className="flex gap-2 overflow-x-auto pb-1 max-w-full">
                                 {allImages.map((img, idx) => (
                                     <button
                                         key={idx}
@@ -182,9 +180,9 @@ const ProductDetail = ({ product: initialProduct, onBack, onGoToCheckout }) => {
                     </div>
 
                     {/* ── Product Info ── */}
-                    <div>
-                        <p className="text-[#C5A059] text-xs font-mono tracking-[0.3em] uppercase mb-2">{product.category_name}</p>
-                        <h1 className="text-3xl font-bold text-stone-900 leading-tight mb-2">{product.name}</h1>
+                    <div className="min-w-0">
+                        <p className="text-[#C5A059] text-xs font-mono tracking-[0.3em] uppercase mb-2 break-words">{product.category_name}</p>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 leading-tight mb-2 break-words">{product.name}</h1>
                         {product.sku && <p className="text-xs text-stone-400 mb-4">SKU: {product.sku}</p>}
 
                         {/* Rating */}
@@ -215,7 +213,7 @@ const ProductDetail = ({ product: initialProduct, onBack, onGoToCheckout }) => {
 
                         {/* Short Description */}
                         {product.short_description && (
-                            <p className="text-stone-600 text-sm leading-relaxed mb-6">{product.short_description}</p>
+                            <p className="text-stone-600 text-sm leading-relaxed mb-6 break-words">{product.short_description}</p>
                         )}
 
                         {/* Stock Indicator */}
@@ -347,15 +345,15 @@ const ProductDetail = ({ product: initialProduct, onBack, onGoToCheckout }) => {
                 </div>
 
                 {/* ── Full Description + Specifications ── */}
-                <div className="mt-16 grid md:grid-cols-2 gap-10">
+                <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-10">
                     {product.description && (
-                        <div>
+                        <div className="min-w-0">
                             <h2 className="text-lg font-bold text-stone-900 uppercase tracking-widest mb-4 pb-3 border-b border-stone-200">Description</h2>
-                            <div className="text-stone-600 text-sm leading-relaxed whitespace-pre-line">{product.description}</div>
+                            <div className="text-stone-600 text-sm leading-relaxed whitespace-pre-line break-words">{product.description}</div>
                         </div>
                     )}
                     {Object.keys(specs).length > 0 && (
-                        <div>
+                        <div className="min-w-0 overflow-x-auto">
                             <h2 className="text-lg font-bold text-stone-900 uppercase tracking-widest mb-4 pb-3 border-b border-stone-200">Specifications</h2>
                             <table className="w-full text-sm">
                                 <tbody>

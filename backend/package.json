@@ -3,11 +3,15 @@
   "version": "1.0.0",
   "description": "Backend API for Adroit Design - Optimized for 2GB VM",
   "main": "server.js",
+  "bin": {
+    "adroit-bot": "./scripts/adroit-bot.js"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
     "migrate": "node src/migrations/migrate.js",
-    "test": "echo \"No tests yet\" && exit 0",
+    "adroit-bot": "node scripts/adroit-bot.js",
+    "test": "node --test tests/*.test.js",
     "lint": "echo \"No linting configured\" && exit 0"
   },
   "keywords": [

@@ -37,9 +37,9 @@ const Hero = () => {
             {/* Video Background */}
             <motion.div
                 className="absolute inset-0"
-                initial={{ scale: 1.2, opacity: 0 }}
+                initial={{ scale: 1.05, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 2.5, ease: "easeOut" }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
             >
                 <div className="absolute inset-0 bg-black/30 z-10" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-black/40 z-10" />
@@ -64,7 +64,7 @@ const Hero = () => {
                         <motion.h1
                             initial={{ y: "100%" }}
                             animate={{ y: 0 }}
-                            transition={{ duration: 1, delay: 0.5, ease: [0.76, 0, 0.24, 1] }}
+                            transition={{ duration: 0.6, delay: 0.1, ease: [0.76, 0, 0.24, 1] }}
                             className="text-white font-logo text-4xl sm:text-6xl md:text-[8rem] leading-none tracking-[0.1em] sm:tracking-[0.2em] font-bold mix-blend-difference uppercase"
                         >
                             ADROIT DESIGN
@@ -74,14 +74,14 @@ const Hero = () => {
                     <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: "80px" }}
-                        transition={{ delay: 1.2, duration: 1, ease: "easeInOut" }}
+                        transition={{ delay: 0.25, duration: 0.5, ease: "easeInOut" }}
                         className="h-[1px] bg-[#C5A059] my-6 md:my-10"
                     />
 
                     <motion.p
                         initial={{ opacity: 0, letterSpacing: "0em" }}
                         animate={{ opacity: 1, letterSpacing: window.innerWidth < 768 ? "0.1em" : "0.4em" }}
-                        transition={{ delay: 1.5, duration: 1.5 }}
+                        transition={{ delay: 0.35, duration: 0.6 }}
                         className="text-white/90 text-[10px] md:text-sm uppercase font-medium tracking-[0.1em] md:tracking-[0.5em] font-sans px-4"
                     >
                         Architecture <span className="text-[#C5A059] px-1 md:px-2">|</span> Interiors <span className="text-[#C5A059] px-1 md:px-2">|</span> Construction
@@ -94,7 +94,7 @@ const Hero = () => {
                 style={{ y: y2 }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 2.5, duration: 1 }}
+                transition={{ delay: 0.6, duration: 0.5 }}
                 className="absolute bottom-12 left-0 right-0 z-20 flex justify-center"
             >
                 <div className="flex flex-col items-center text-white/30 gap-2">

@@ -2,9 +2,12 @@
 import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, X, Loader, ArrowRight, Send, RotateCcw, Sparkles, Phone } from 'lucide-react';
-import { projectsAPI, normalizeAssetUrl } from '../services/api';
+import { normalizeAssetUrl, getApiOrigin } from '../services/api';
 
-const CHATBOT_API_URL = import.meta.env.VITE_CHATBOT_URL;
+const getChatbotUrl = () => {
+    const origin = getApiOrigin();
+    return origin ? `${origin}/api/adroit-chat` : 'https://api.adroitdesigns.in/api/adroit-chat';
+};
 
 /* ── Quick‑suggestion chips ────────────────────────────────────────── */
 const SUGGESTIONS = [
@@ -52,8 +55,6 @@ const AIChatbot = ({ setPage = () => {} }) => {
         },
     ]);
     const [isLoading, setIsLoading] = useState(false);
-    const [allProjects, setAllProjects] = useState([]);
-    const [projectsFetched, setProjectsFetched] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(true);
     const messagesEndRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -70,33 +71,6 @@ const AIChatbot = ({ setPage = () => {} }) => {
 
     useEffect(() => { scrollToBottom(); }, [messages, isLoading, scrollToBottom]);
 
-    /* ── Fetch ALL published projects from backend ─────────────────── */
-    useEffect(() => {
-        if (!isOpen || projectsFetched) return;
-        (async () => {
-            try {
-                const res = await projectsAPI.getAll({ published: true, limit: 200 });
-                const data = res.data || res.projects || [];
-                // Handle paginated response shapes
-                const projectList = Array.isArray(data) ? data : (data.rows || data.data || []);
-                setAllProjects(projectList);
-                setProjectsFetched(true);
-            } catch (error) {
-                console.error('Failed to fetch projects:', error);
-                // Fallback: try featured
-                try {
-                    const res = await projectsAPI.getFeatured(20);
-                    if (res.success) {
-                        setAllProjects(res.data || []);
-                        setProjectsFetched(true);
-                    }
-                } catch (e2) {
-                    console.error('Fallback fetch also failed:', e2);
-                }
-            }
-        })();
-    }, [isOpen, projectsFetched]);
-
     /* ── Focus input when opened ───────────────────────────────────── */
     useEffect(() => {
         if (isOpen) setTimeout(() => inputRef.current?.focus(), 300);
@@ -104,187 +78,47 @@ const AIChatbot = ({ setPage = () => {} }) => {
 
     const canSend = useMemo(() => inputValue.trim().length > 0 && !isLoading, [inputValue, isLoading]);
 
-    /* ── Smart project matching based on chat context ───────────────── */
-    const findRelevantProjects = useCallback((userQuery, aiResponse) => {
-        if (allProjects.length === 0) return null;
-
-        const queryLower = userQuery.toLowerCase();
-
-        // Only show project cards when the USER is asking about projects/work
-        const userWantsProjects = /project|work|portfolio|show me|case stud|what.*done|your.*design|recent|completed/i.test(queryLower);
-        if (!userWantsProjects) return null;
-
-        // Extract specific context from user query
-        const locations = [
-            'chennai', 'bangalore', 'bengaluru', 'delhi', 'mumbai',
-            'hyderabad', 'pune', 'kolkata', 'dubai', 'coimbatore',
-            'thiruvannamalai', 'perungudi', 'pallavaram', 'thoraipakkam',
-            'kodaikanal', 'madurai', 'trichy', 'salem', 'pondicherry',
-            'nagercoil', 'vellore', 'goa', 'kerala', 'andaman',
-            'nellore', 'oragadam', 'guindy', 'adyar', 'velachery',
-        ];
-        // Check both user query AND AI response for location (AI may clarify location)
-        const combinedForLocation = `${queryLower} ${aiResponse.toLowerCase()}`;
-        const matchedLocation = locations.find(loc => combinedForLocation.includes(loc));
-
-        // Category matching from user query only
-        const categoryMap = {
-            'residential': ['residential', 'villa', 'apartment', 'home', 'house', 'flat'],
-            'commercial': ['commercial', 'office', 'retail', 'showroom', 'shop'],
-            'hospitality': ['hotel', 'restaurant', 'resort', 'club', 'motel', 'hospitality', 'lodge'],
-            'healthcare': ['hospital', 'clinic', 'healthcare', 'nursing', 'medical'],
-            'institutional': ['school', 'college', 'university', 'institution', 'campus'],
-            'industrial': ['factory', 'warehouse', 'industrial', 'manufacturing', 'plant', 'kitchen'],
-            'interior': ['interior', 'fit-out', 'fitout', 'turnkey', 'renovation'],
-            'it': ['it ', 'ites', 'software', 'tech'],
-            'lab': ['lab', 'clean room', 'testing'],
-            'gym': ['gym', 'spa', 'fitness'],
-            'marriage': ['marriage', 'banquet', 'convention', 'wedding'],
-            'supermarket': ['supermarket', 'grocery', 'store'],
-            'building': ['building', 'lifting', 'rcc', 'construction'],
-        };
-
-        let matchedCategories = [];
-        for (const [category, keywords] of Object.entries(categoryMap)) {
-            if (keywords.some(kw => queryLower.includes(kw))) {
-                matchedCategories.push(category);
-            }
-        }
-
-        // Score projects
-        const scored = allProjects.map(project => {
-            let score = 0;
-            const pTitle = (project.title || '').toLowerCase();
-            const pCategory = (project.category || '').toLowerCase();
-            const pType = (project.type || '').toLowerCase();
-            const pLocation = (project.location || '').toLowerCase();
-
-            // Location match — highest priority
-            if (matchedLocation && pLocation.includes(matchedLocation)) {
-                score += 15;
-            }
-
-            // Category match
-            for (const cat of matchedCategories) {
-                const keywords = categoryMap[cat] || [];
-                if (keywords.some(kw => pCategory.includes(kw) || pType.includes(kw) || pTitle.includes(kw))) {
-                    score += 12;
-                }
-            }
-
-            // Direct keyword match from user query (specific meaningful words only)
-            const skipWords = new Set([
-                'what', 'which', 'show', 'tell', 'about', 'your', 'have', 'done',
-                'project', 'projects', 'design', 'work', 'service', 'services',
-                'portfolio', 'like', 'some', 'give', 'list', 'type', 'types',
-                'that', 'this', 'with', 'from', 'the', 'and', 'for', 'are',
-                'please', 'recent', 'completed', 'case', 'study', 'offer',
-            ]);
-            const queryWords = queryLower.split(/\s+/).filter(w => w.length > 2 && !skipWords.has(w));
-            for (const word of queryWords) {
-                if (pTitle.includes(word)) score += 5;
-                if (pLocation.includes(word)) score += 8;
-                if (pCategory.includes(word)) score += 6;
-            }
-
-            return { ...project, _score: score };
-        });
-
-        // Get top scorers
-        const topScored = scored
-            .filter(p => p._score > 0)
-            .sort((a, b) => b._score - a._score);
-
-        // If we have specific matches (location or category), return top 4
-        if (topScored.length > 0 && (matchedLocation || matchedCategories.length > 0)) {
-            return topScored.slice(0, 4);
-        }
-
-        // Generic project request — show diverse projects (one per category)
-        const seenCategories = new Set();
-        const diverse = [];
-        // Shuffle to avoid always showing same order
-        const shuffled = [...allProjects].sort(() => Math.random() - 0.5);
-        for (const p of shuffled) {
-            const cat = (p.category || 'other').toLowerCase();
-            if (!seenCategories.has(cat)) {
-                seenCategories.add(cat);
-                diverse.push(p);
-                if (diverse.length >= 4) break;
-            }
-        }
-        return diverse;
-    }, [allProjects]);
-
     /* ── Send message ──────────────────────────────────────────────── */
     const handleSend = async (overrideText) => {
-        const trimmed = (overrideText || inputValue).trim();
+        const trimmed = (overrideText || inputValue).trim().slice(0, 500);
         if (!trimmed || isLoading) return;
 
         setShowSuggestions(false);
-        setMessages((prev) => [...prev, { id: Date.now(), role: 'user', text: trimmed, projects: null }]);
+        const userMsg = { id: Date.now(), role: 'user', text: trimmed, projects: null, products: null };
+        const nextHistory = [...messages, userMsg]
+            .filter((m) => m.role === 'user' || m.role === 'assistant')
+            .slice(-6)
+            .map((m) => ({ role: m.role, content: String(m.text || '').slice(0, 500) }));
+
+        setMessages((prev) => [...prev, userMsg]);
         setInputValue('');
         setIsLoading(true);
 
         try {
-            if (!CHATBOT_API_URL) throw new Error('Chatbot URL not configured');
-
-            const response = await fetch(CHATBOT_API_URL, {
+            const response = await fetch(getChatbotUrl(), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: trimmed }),
+                body: JSON.stringify({ messages: nextHistory }),
             });
 
-            if (!response.ok) throw new Error(`API ${response.status}`);
+            const data = await response.json().catch(() => null);
+            const replyText =
+                (data && (data.reply || data.message)) ||
+                (!response.ok
+                    ? "I'm having trouble connecting right now. You can reach us directly at info@adroitdesigns.in or call (+91) 88074 36688."
+                    : 'No response received.');
 
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let assistantText = '';
             const assistantMsgId = Date.now() + 1;
-
-            setMessages((prev) => [...prev, { id: assistantMsgId, role: 'assistant', text: '', projects: null }]);
-
-            const updateAssistantMessage = (text) => {
-                setMessages((prev) =>
-                    prev.map((message) =>
-                        message.id === assistantMsgId ? { ...message, text } : message,
-                    ),
-                );
-            };
-
-            while (true) {
-                const { value, done } = await reader.read();
-                if (done) {
-                    assistantText += decoder.decode();
-                    break;
-                }
-
-                const chunk = decoder.decode(value, { stream: true });
-                const endMarkerIndex = chunk.indexOf('[END]');
-                const nextChunk = endMarkerIndex >= 0 ? chunk.slice(0, endMarkerIndex) : chunk;
-
-                if (nextChunk) {
-                    assistantText += nextChunk;
-                    updateAssistantMessage(assistantText);
-                }
-
-                if (endMarkerIndex >= 0) {
-                    break;
-                }
-            }
-
-            assistantText = assistantText.trim();
-
-            // Find relevant projects based on conversation context
-            const relevantProjects = findRelevantProjects(trimmed, assistantText);
-
-            setMessages((prev) =>
-                prev.map((m) =>
-                    m.id === assistantMsgId
-                        ? { ...m, text: assistantText || 'No response received.', projects: relevantProjects }
-                        : m,
-                ),
-            );
+            setMessages((prev) => [
+                ...prev,
+                {
+                    id: assistantMsgId,
+                    role: 'assistant',
+                    text: replyText,
+                    projects: Array.isArray(data?.projects) && data.projects.length > 0 ? data.projects : null,
+                    products: Array.isArray(data?.products) && data.products.length > 0 ? data.products : null,
+                },
+            ]);
         } catch (error) {
             console.error('Chat error:', error);
             setMessages((prev) => [
@@ -292,8 +126,9 @@ const AIChatbot = ({ setPage = () => {} }) => {
                 {
                     id: Date.now() + 2,
                     role: 'assistant',
-                    text: "I'm having trouble connecting right now. You can reach us directly at info@adroitdesigns.in or call 00 44-45561113.",
+                    text: "I'm having trouble connecting right now. You can reach us directly at info@adroitdesigns.in or call (+91) 88074 36688.",
                     projects: null,
+                    products: null,
                 },
             ]);
         } finally {
@@ -518,6 +353,41 @@ const AIChatbot = ({ setPage = () => {} }) => {
                                                 </div>
                                             ))}
                                         </motion.div>
+                                    )}
+
+                                    {/* Shop Product Cards */}
+                                    {msg.products && msg.products.length > 0 && (
+                                        <div className="flex gap-2 pb-2 overflow-x-auto">
+                                            {msg.products.slice(0, 4).map((prod) => (
+                                                <a
+                                                    key={prod.id}
+                                                    href={`/shop/product/${prod.slug}`}
+                                                    className="min-w-[200px] max-w-[220px] bg-white border border-stone-200 rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow flex-shrink-0 block"
+                                                >
+                                                    <div className="relative h-24 bg-stone-200 overflow-hidden">
+                                                        <img
+                                                            src={normalizeAssetUrl(
+                                                                prod.cover_image ||
+                                                                    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=400&q=80',
+                                                            )}
+                                                            alt={prod.name}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                    <div className="p-2.5">
+                                                        <p className="text-[8px] text-[#C5A059] font-bold uppercase tracking-widest mb-0.5">
+                                                            {prod.category || 'Shop'}
+                                                        </p>
+                                                        <h4 className="text-[11px] font-semibold text-stone-900 mb-0.5 line-clamp-1">
+                                                            {prod.name}
+                                                        </h4>
+                                                        <p className="text-[11px] font-bold text-stone-800">
+                                                            ₹{parseFloat(prod.sale_price || prod.price).toLocaleString('en-IN')}
+                                                        </p>
+                                                    </div>
+                                                </a>
+                                            ))}
+                                        </div>
                                     )}
                                 </div>
                             ))}

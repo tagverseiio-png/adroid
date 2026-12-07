@@ -16,6 +16,9 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' }
 }));
 
+// ── Isolated Adroit Chatbot Module ───────────────────────────────────────────
+app.use('/api/adroit-chat', require('./modules/adroit-chat'));
+
 // ── CORS ─────────────────────────────────────────────────────────────────────
 const corsOrigins = (process.env.FRONTEND_URL || '')
     .split(',')
