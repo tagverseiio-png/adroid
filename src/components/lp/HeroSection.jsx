@@ -18,6 +18,8 @@ export default function HeroSection({ onOpenModal, data = {} }) {
     ],
     primary_cta = "Get Free Consultation",
     phone = "+91 99400 64343",
+    badge_title = "100% Turnkey",
+    badge_subtitle = "Architectural Design to Key Handover",
     image_url = "/hero_image.jpeg"
   } = data;
 
@@ -90,10 +92,12 @@ export default function HeroSection({ onOpenModal, data = {} }) {
                 className="object-cover w-full h-full absolute inset-0 transition-transform duration-700 group-hover:scale-105"
                 />
               {/* Overlay badge */}
-              <div className="absolute bottom-6 left-6 bg-white/90 backdrop-blur-sm rounded-lg px-5 py-3 shadow-lg">
-                <p className="text-base font-bold text-[#2C1D11]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>100% Turnkey</p>
-                <p className="text-xs text-[#66605B]">Architectural Design to Key Handover</p>
-              </div>
+              {(badge_title || badge_subtitle) && (
+                <div className="absolute bottom-6 left-6 bg-white/90 backdrop-blur-sm rounded-lg px-5 py-3 shadow-lg">
+                  {badge_title && <p className="text-base font-bold text-[#2C1D11]" style={{ fontFamily: "'Cormorant Garamond', serif" }}>{badge_title}</p>}
+                  {badge_subtitle && <p className="text-xs text-[#66605B]">{badge_subtitle}</p>}
+                </div>
+              )}
             </div>
           </div>
 

@@ -22,7 +22,7 @@ const BackButton = ({ onBack }) => {
                     align-items: center;
                     justify-content: center;
                     position: fixed;
-                    top: 16px;
+                    top: 76px;
                     left: 16px;
                     z-index: 999;
                     width: 38px;

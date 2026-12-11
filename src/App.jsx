@@ -302,14 +302,25 @@ const PageLoader = () => (
 
 // --- Main App Component ---
 const App = () => {
+  const [initialRoute] = useState(() => readRouteState());
   const [isNavOpen, setIsNavOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState('Home');
-  const [selectedService, setSelectedService] = useState(null);
+  const [loading, setLoading] = useState(() => {
+    if (initialRoute.page !== 'Home') return false;
+    try {
+      if (sessionStorage.getItem('adroit_preloaded')) return false;
+      sessionStorage.setItem('adroit_preloaded', '1');
+    } catch {
+      // ignore storage access errors
+    }
+    return true;
+  });
+  const [currentPage, setCurrentPage] = useState(initialRoute.page);
+  const [landingPageSlug, setLandingPageSlug] = useState(initialRoute.slug || null);
+  const [selectedService, setSelectedService] = useState(initialRoute.selectedService || null);
   const [isDesktopServicesOpen, setIsDesktopServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const servicesMenuCloseTimeoutRef = useRef(null);
-  const [contactSection, setContactSection] = useState('enquiry');
+  const [contactSection, setContactSection] = useState(initialRoute.contactSection || 'enquiry');
 
   // Handle Header Scroll Effect
   useEffect(() => {
@@ -321,14 +332,14 @@ const App = () => {
   }, []);
 
   // Blog State
-  const [selectedPost, setSelectedPost] = useState(null);
+  const [selectedPost, setSelectedPost] = useState(initialRoute.selectedPost || null);
 
   // Projects Division State (for footer quick links)
   const [projectDivision, setProjectDivision] = useState(null);
 
   // Shop State
-  const [selectedShopProduct, setSelectedShopProduct] = useState(null);
-  const [isCheckout, setIsCheckout] = useState(false);
+  const [selectedShopProduct, setSelectedShopProduct] = useState(initialRoute.selectedShopProduct || null);
+  const [isCheckout, setIsCheckout] = useState(Boolean(initialRoute.isCheckout));
   const { itemCount, setIsOpen: setCartOpen } = useCart();
 
   // Admin State
@@ -398,13 +409,19 @@ const App = () => {
       setContactSection(route.contactSection || 'enquiry');
       
       if (route.page === 'LandingPage') {
+        setLandingPageSlug(route.slug || null);
         window.__landingPageSlug = route.slug;
+      } else {
+        setLandingPageSlug(null);
       }
 
       window.setTimeout(() => window.scrollTo(0, 0), 0);
     };
 
-    applyHashRoute();
+    if (initialRoute.page === 'LandingPage') {
+      window.__landingPageSlug = initialRoute.slug;
+    }
+
     window.addEventListener('hashchange', applyHashRoute);
     window.addEventListener('popstate', applyHashRoute);
     return () => {
@@ -422,7 +439,7 @@ const App = () => {
       selectedShopProduct,
       isCheckout,
       contactSection,
-      slug: window.__landingPageSlug
+      slug: landingPageSlug || window.__landingPageSlug
     });
 
     const currentUrl = `${normalizePathname(window.location.pathname)}${window.location.search || ''}`;
@@ -434,7 +451,7 @@ const App = () => {
     document.title = `Adroit Design | ${pageTitle}`;
 
     trackPageView({ pagePath: nextPath, pageTitle });
-  }, [currentPage, selectedService, selectedShopProduct, isCheckout, contactSection]);
+  }, [currentPage, selectedService, selectedShopProduct, isCheckout, contactSection, landingPageSlug]);
 
   // Check URL for Admin Access on initial mount
   const adminCheckRef = useRef(true);
@@ -536,7 +553,7 @@ const App = () => {
   }
 
   return (
-    <div className="font-sans bg-[#f4f4f4] min-h-screen selection:bg-[#C5A059] selection:text-white text-stone-900">
+    <div className="font-sans bg-[#f4f4f4] min-h-screen w-full overflow-x-hidden selection:bg-[#C5A059] selection:text-white text-stone-900">
       <style>{`
         .font-sans { font-family: 'Montserrat', sans-serif; }
         .font-logo { font-family: 'Michroma', sans-serif; }
@@ -558,19 +575,19 @@ const App = () => {
           ? "bg-[#050505]/95 backdrop-blur-2xl border-white/10 py-3 md:py-4 shadow-2xl"
           : "bg-[#050505]/75 backdrop-blur-xl border-white/5 py-4 md:py-5"
           } ${isNavOpen ? "opacity-0 pointer-events-none" : "opacity-100"}`}
-        initial={{ opacity: 0, y: -20 }}
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, delay: 3 }}
+        transition={{ duration: 0.35, delay: 0 }}
       >
-        <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between gap-4 md:gap-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between gap-2 sm:gap-4 md:gap-12">
 
           {/* Logo - Left Anchor */}
           <div
             onClick={() => setCurrentPage('Home')}
-            className="flex-shrink-0 cursor-pointer group"
+            className="flex-shrink-0 cursor-pointer group min-w-0"
           >
             <div className="flex flex-col">
-              <div className="text-xl md:text-2xl font-logo tracking-[0.15em] font-bold text-white group-hover:text-[#C5A059] transition-colors duration-300 uppercase">
+              <div className="text-base sm:text-xl md:text-2xl font-logo tracking-[0.12em] sm:tracking-[0.15em] font-bold text-white group-hover:text-[#C5A059] transition-colors duration-300 uppercase whitespace-nowrap">
                 ADROIT DESIGN
               </div>
             </div>
@@ -662,7 +679,7 @@ const App = () => {
             </span>
           </nav>
 
-          <div className="flex items-center gap-8 ml-auto">
+          <div className="flex items-center gap-3 sm:gap-6 md:gap-8 ml-auto flex-shrink-0">
 
             {/* Cart Button */}
             {currentPage === 'Shop' && (
@@ -727,7 +744,7 @@ const App = () => {
           {currentPage === 'Contact Us' && <ContactPage initialSection={contactSection} />}
           {currentPage === 'Contact Thanks' && <ContactThanksPage />}
           {currentPage === 'Careers' && <CareersPage />}
-          {currentPage === 'LandingPage' && <LandingPageRenderer slug={window.__landingPageSlug} />}
+          {currentPage === 'LandingPage' && <LandingPageRenderer slug={landingPageSlug} />}
           {currentPage === 'Shop' && (
             isCheckout ? (
               <CheckoutPage onBack={() => setIsCheckout(false)} />

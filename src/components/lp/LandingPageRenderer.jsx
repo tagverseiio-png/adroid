@@ -17,7 +17,13 @@ export default function LandingPageRenderer({ slug }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) {
+      setError("Landing Page not found");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
     
     async function fetchData() {
       try {
@@ -64,7 +70,9 @@ export default function LandingPageRenderer({ slug }) {
 
   return (
     <div className="lp-scope antialiased">
-      <Navbar onOpenModal={() => setIsModalOpen(true)} />
+      {(!data.sections?.navbar || data.sections.navbar.enabled !== false) && (
+        <Navbar onOpenModal={() => setIsModalOpen(true)} data={data.sections?.navbar?.content} />
+      )}
       <main>
         {(!data.sections?.hero || data.sections.hero.enabled !== false) && (
           <HeroSection onOpenModal={() => setIsModalOpen(true)} data={data.sections?.hero?.content} />
@@ -79,8 +87,15 @@ export default function LandingPageRenderer({ slug }) {
           <ContactSection onOpenModal={() => setIsModalOpen(true)} data={data.sections?.contact?.content} />
         )}
       </main>
-      <Footer data={data.sections?.footer?.content} />
-      <ConsultationModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      {(!data.sections?.footer || data.sections.footer.enabled !== false) && (
+        <Footer data={data.sections?.footer?.content} />
+      )}
+      <ConsultationModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        data={data.sections?.modal?.content}
+        slug={slug}
+      />
     </div>
   );
 }

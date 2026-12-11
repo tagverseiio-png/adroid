@@ -1,7 +1,9 @@
 export default function ProjectsSection({ onOpenModal, data = {} }) {
   const {
+    eyebrow = "SELECTED WORK",
     headline = "Homes We&apos;ve Designed &amp; Built",
     sub_headline = "&ldquo;A cross-section of villas, independent houses and apartment interiors delivered by Adroit Design.&rdquo;",
+    cta_text = "Get Free Consultation",
     featured_projects = [
       {
         id: 1,
@@ -58,7 +60,7 @@ export default function ProjectsSection({ onOpenModal, data = {} }) {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
           <span className="text-xs font-semibold text-[#B85A32] tracking-widest uppercase block mb-2">
-            SELECTED WORK
+            {eyebrow}
           </span>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2C1D11] mb-4" style={{ fontFamily: "'Cormorant Garamond', serif" }} dangerouslySetInnerHTML={{ __html: headline }}>
           </h2>
@@ -112,7 +114,7 @@ export default function ProjectsSection({ onOpenModal, data = {} }) {
               onClick={onOpenModal}
               className="inline-flex items-center justify-center bg-[#B85A32] hover:bg-[#9A4623] text-white font-semibold text-sm px-8 py-4 rounded shadow hover:shadow-md transition-all uppercase tracking-wider"
             >
-              Get Free Consultation
+              {cta_text}
             </button>
           </div>
         )}

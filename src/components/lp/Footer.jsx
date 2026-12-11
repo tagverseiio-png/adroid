@@ -1,7 +1,15 @@
 import AdroitIcon from "./AdroitIcon";
 
 const DEFAULTS = {
+  brand_name: "Adroit Designs",
+  brand_subtitle: "Residential Architecture & Build",
   tagline: "Residential architectural design, interiors and turnkey construction \u2014 from floor plan to finished home, under one accountable team.",
+  services: [
+    { label: "Architectural Design" },
+    { label: "Home Interiors" },
+    { label: "Turnkey Construction" },
+    { label: "Renovation" },
+  ],
   phone_primary: "+91 99400 64343",
   phone_secondary: "8804736688",
   email: "fm@adroitdesigns.in",
@@ -25,10 +33,10 @@ export default function Footer({ data }) {
               <AdroitIcon width={40} height={40} className="w-10 h-10" />
               <div>
                 <span className="text-2xl font-bold tracking-wider text-white uppercase" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
-                  Adroit Designs
+                  {d.brand_name}
                 </span>
                 <p className="text-[9px] font-semibold tracking-[0.15em] text-[#B85A32] uppercase leading-none">
-                  Residential Architecture &amp; Build
+                  {d.brand_subtitle}
                 </p>
               </div>
             </div>
@@ -55,10 +63,9 @@ export default function Footer({ data }) {
           <div className="lg:col-span-2 space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-widest text-[#B85A32]">Services</h4>
             <ul className="space-y-2 text-sm text-[#ECE7DF]/80">
-              <li>Architectural Design</li>
-              <li>Home Interiors</li>
-              <li>Turnkey Construction</li>
-              <li>Renovation</li>
+              {(Array.isArray(d.services) && d.services.length > 0 ? d.services : DEFAULTS.services).map((svc, idx) => (
+                <li key={idx}>{typeof svc === 'string' ? svc : (svc.label || svc.title || '')}</li>
+              ))}
             </ul>
           </div>
 
