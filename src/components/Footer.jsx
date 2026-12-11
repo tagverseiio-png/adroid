@@ -8,17 +8,41 @@ const SOCIAL_LINKS = {
     linkedin: import.meta.env.VITE_SOCIAL_LINKEDIN_URL
 };
 
+const LandlineIcon = ({ size = 13, className = '' }) => (
+    <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        <path d="M2 10.5C2 7 6.5 5 12 5s10 2 10 5.5v.5a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 17 11v-1a10 10 0 0 0-10 0v1a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 2 11v-.5Z" />
+        <path d="M7 12.5 5 19a1.5 1.5 0 0 0 1.4 2h11.2A1.5 1.5 0 0 0 19 19l-2-6.5" />
+        <circle cx="12" cy="16.5" r="2" />
+    </svg>
+);
+
 const OFFICES = [
     {
         title: 'Corporate Office (Chennai)',
         address: 'No 8, MCN Nagar Extension, Thoraipakkam, Chennai - 97. Tamilnadu, India',
-        phones: ['(+91) 44-45561113', '(+91) 8807436688'],
+        phones: [
+            { number: '(+91) 44-45561113', type: 'landline' },
+            { number: '(+91) 8807436688', type: 'call' }
+        ],
         email: 'fm@adroitdesigns.in'
     },
     {
         title: 'Branch Office 1 (Bengaluru)',
         address: 'SFD, P DOT G EMERALD, 16th A Cross Rd, Karuna Nagar, Electronic City Phase I, Doddathoguru, Bengaluru - 560100, Karnataka, India',
-        phones: ['(+91) 8041649813'],
+        phones: [
+            { number: '(+91) 8041649813', type: 'call' }
+        ],
         email: 'fm@adroitdesigns.in'
     }
 ];
@@ -159,12 +183,18 @@ const Footer = ({ setPage, setProjectDivision }) => {
                                     {office.address}
                                 </p>
                                 {office.phones.map((phone, pIdx) => (
-                                    <p key={pIdx} className="text-[11px] text-white/60 font-sans tracking-wide">
-                                        {phone}
+                                    <p key={pIdx} className="flex items-center gap-2 text-[11px] text-white/60 font-sans tracking-wide">
+                                        {phone.type === 'landline' ? (
+                                            <LandlineIcon size={13} className="text-[#C5A059] shrink-0" />
+                                        ) : (
+                                            <Phone size={12} className="text-[#C5A059] shrink-0" />
+                                        )}
+                                        <span>{phone.number}</span>
                                     </p>
                                 ))}
-                                <p className="text-[11px] text-white/60 font-sans tracking-wide break-words">
-                                    {office.email}
+                                <p className="flex items-center gap-2 text-[11px] text-white/60 font-sans tracking-wide break-words">
+                                    <Mail size={12} className="text-[#C5A059] shrink-0" />
+                                    <span>{office.email}</span>
                                 </p>
                             </div>
                         ))}
