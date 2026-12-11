@@ -3,14 +3,25 @@ import { Mail, Phone, MapPin, ArrowUp, Linkedin, Youtube } from 'lucide-react';
 import { inquiriesAPI } from '../services/api';
 import { trackLead } from '../utils/googleTag';
 
-const CONTACT_ADDRESS = import.meta.env.VITE_CONTACT_ADDRESS;
-const CONTACT_EMAILS = import.meta.env.VITE_CONTACT_EMAILS;
-const CONTACT_PHONES = import.meta.env.VITE_CONTACT_PHONES;
-const MAPS_EMBED_URL = import.meta.env.VITE_MAPS_EMBED_URL;
 const SOCIAL_LINKS = {
     youtube: import.meta.env.VITE_SOCIAL_YOUTUBE_URL || 'https://youtube.com',
     linkedin: import.meta.env.VITE_SOCIAL_LINKEDIN_URL
 };
+
+const OFFICES = [
+    {
+        title: 'Corporate Office (Chennai)',
+        address: 'No 8, MCN Nagar Extension, Thoraipakkam, Chennai - 97. Tamilnadu, India',
+        phones: ['(+91) 44-45561113', '(+91) 8807436688'],
+        email: 'fm@adroitdesigns.in'
+    },
+    {
+        title: 'Branch Office 1 (Bengaluru)',
+        address: 'SFD, P DOT G EMERALD, 16th A Cross Rd, Karuna Nagar, Electronic City Phase I, Doddathoguru, Bengaluru - 560100, Karnataka, India',
+        phones: ['(+91) 8041649813'],
+        email: 'fm@adroitdesigns.in'
+    }
+];
 
 const Footer = ({ setPage, setProjectDivision }) => {
     const [formData, setFormData] = useState({
@@ -70,16 +81,6 @@ const Footer = ({ setPage, setProjectDivision }) => {
             setIsSubmitting(false);
         }
     };
-
-    const emailList = CONTACT_EMAILS
-        ? CONTACT_EMAILS.split(',').map((item) => item.trim()).filter(Boolean)
-        : [];
-    const phoneList = CONTACT_PHONES
-        ? CONTACT_PHONES.split(',').map((item) => item.trim()).filter(Boolean)
-        : [];
-    const addressList = CONTACT_ADDRESS
-        ? CONTACT_ADDRESS.split('||').map((item) => item.trim()).filter(Boolean)
-        : [];
 
     return (
         <footer className="bg-[#050505] text-white pt-16 md:pt-24 pb-10 md:pb-12 px-6 md:px-12 border-t border-white/5 cursor-default relative">
@@ -149,26 +150,24 @@ const Footer = ({ setPage, setProjectDivision }) => {
                 <div className="w-full max-w-md md:max-w-none">
                     <h4 className="text-[#C5A059] text-xs font-bold uppercase tracking-[0.2em] mb-8 font-sans">Contact Us</h4>
                     <div className="space-y-4">
-                        {addressList.length > 0 && addressList.map((address, idx) => (
+                        {OFFICES.map((office, idx) => (
                             <div key={idx} className="space-y-1">
                                 <p className="text-[10px] text-[#C5A059]/90 font-bold uppercase tracking-[0.18em]">
-                                    {idx === 0 ? 'Corporate Office (Chennai)' : `Branch Office ${idx} (Bengaluru)`}
+                                    {office.title}
                                 </p>
                                 <p className="text-[11px] leading-relaxed text-white/80 font-sans tracking-wide">
-                                    {address}
+                                    {office.address}
+                                </p>
+                                {office.phones.map((phone, pIdx) => (
+                                    <p key={pIdx} className="text-[11px] text-white/60 font-sans tracking-wide">
+                                        {phone}
+                                    </p>
+                                ))}
+                                <p className="text-[11px] text-white/60 font-sans tracking-wide break-words">
+                                    {office.email}
                                 </p>
                             </div>
                         ))}
-                        {emailList.length > 0 && (
-                            <p className="text-[11px] text-white/60 font-sans tracking-wide break-words">
-                                {emailList.join(', ')}
-                            </p>
-                        )}
-                        {phoneList.length > 0 && (
-                            <p className="text-[11px] text-white/60 font-sans tracking-wide">
-                                {phoneList.join(', ')}
-                            </p>
-                        )}
                     </div>
                 </div>
             </div>
